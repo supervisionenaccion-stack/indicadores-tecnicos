@@ -164,6 +164,15 @@
   .iptv-consejo{ margin:12px 0 0; padding:9px 12px; background:var(--celeste-soft, #eef5fd); border-left:3px solid var(--cobra-blue); border-radius:6px; font-size:13px; line-height:1.45; }
   .iptv-fuente{ margin:10px 0 0; font-size:11.5px; color:var(--text-dim); }
   .comunicados-embed{ border:1px solid var(--border); border-radius:10px; overflow:hidden; }
+  .comunicados-grid{ display:grid; grid-template-columns:repeat(auto-fill,minmax(150px,1fr)); gap:12px; }
+  .com-card{ display:block; border:1px solid var(--border); border-radius:12px; overflow:hidden; text-decoration:none; color:var(--text); background:#fff; transition:box-shadow .15s; }
+  .com-card:hover{ box-shadow:0 6px 18px rgba(20,50,80,.14); border-color:var(--celeste); }
+  .com-foto{ position:relative; height:130px; background:#eaf1f7; display:flex; align-items:center; justify-content:center; font-size:38px; }
+  .com-foto img{ width:100%; height:100%; object-fit:cover; object-position:top; display:block; }
+  .com-nuevo{ position:absolute; top:8px; right:8px; background:var(--celeste); color:#fff; font-size:10.5px; font-weight:800; padding:2px 7px; border-radius:99px; box-shadow:0 2px 6px rgba(0,0,0,.2); }
+  .com-pie{ padding:9px 11px 11px; }
+  .com-tit{ font-size:13px; font-weight:700; line-height:1.3; word-break:break-word; }
+  .com-fec{ font-size:11.5px; color:var(--text-dim); margin-top:4px; }
   .comunicados-embed iframe{ width:100%; height:420px; border:none; display:block; }
   .rep-card{ border:1px solid var(--panel-2); border-left:4px solid var(--bad, #e2523e); border-radius:10px; padding:10px 12px; margin:8px 0; font-size:13px; line-height:1.45; }
   .rep-top{ font-weight:700; color:var(--cobra-navy, #003c71); }
@@ -389,8 +398,10 @@
       <div class="report-card panel" id="seccionComunicados">
         <div class="cabecera"><span class="icono">📢</span><h2>Comunicados</h2></div>
         <p class="explica">Novedades y avisos para técnicos. Toca cualquier archivo para verlo o descargarlo.</p>
-        <div class="comunicados-embed">
-          <iframe src="https://drive.google.com/embeddedfolderview?id=1ZNMHbP1eVfat_v_Gu6rJp5jziIxNpydk#grid" loading="lazy" title="Comunicados"></iframe>
+        <div id="comunicadosLista" class="comunicados-grid"></div>
+        <!-- Respaldo: si comunicados.json no carga, se muestra el visor de la carpeta de Drive (orden por nombre). -->
+        <div class="comunicados-embed" id="comunicadosRespaldo" style="display:none;">
+          <iframe data-src="https://drive.google.com/embeddedfolderview?id=1ZNMHbP1eVfat_v_Gu6rJp5jziIxNpydk#grid" title="Comunicados"></iframe>
         </div>
       </div>
     </div>
@@ -1148,6 +1159,30 @@ document.getElementById('logoutBtn').addEventListener('click', () => {
   sessionStorage.removeItem(CLAVE_DATOS);
   volverAlIngreso();
 });
+
+// ---------- Comunicados: lista ordenada del mas nuevo al mas antiguo ----------
+// comunicados.json lo arma reportes/leer_comunicados_drive.js desde la misma carpeta de Drive (tarea diaria).
+(async function () {
+  const caja = document.getElementById('comunicadosLista');
+  const respaldo = () => { caja.style.display = 'none'; const r = document.getElementById('comunicadosRespaldo'); r.style.display = ''; const f = r.querySelector('iframe'); f.src = f.dataset.src; };
+  const esc = (s) => String(s == null ? '' : s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+  const ico = (t) => /\.pdf$/i.test(t) ? '📄' : /\.(jpe?g|png)$/i.test(t) ? '🖼️' : /\.pptx?$/i.test(t) ? '📊' : '📎';
+  try {
+    const r = await fetch('comunicados.json', { cache: 'no-store' });
+    if (!r.ok) throw 0;
+    const lista = await r.json();
+    if (!Array.isArray(lista) || !lista.length) throw 0;
+    const hoy = Date.now();
+    caja.innerHTML = lista.map((a) => {
+      const nuevo = a.fecha && (hoy - new Date(a.fecha).getTime()) < 7 * 864e5;
+      const titulo = String(a.titulo).replace(/\.(pdf|pptx?|jpe?g|png)$/i, '').replace(/_/g, ' ');
+      return '<a class="com-card" target="_blank" rel="noopener" href="https://drive.google.com/file/d/' + esc(a.id) + '/view">'
+        + '<div class="com-foto"><img src="https://drive.google.com/thumbnail?id=' + esc(a.id) + '&sz=w500" alt="" loading="lazy" data-i="' + ico(a.titulo) + '" onerror="var s=document.createElement(\'span\');s.textContent=this.dataset.i;this.replaceWith(s)">'
+        + (nuevo ? '<span class="com-nuevo">NUEVO</span>' : '') + '</div>'
+        + '<div class="com-pie"><div class="com-tit">' + esc(titulo) + '</div><div class="com-fec">' + String(a.fecha || '').split('-').reverse().join('-') + '</div></div></a>';
+    }).join('');
+  } catch (e) { respaldo(); }
+})();
 
 // ---------- Campanita de avisos (comunicados, videos nuevos, cambios) ----------
 // La lista sale de avisos.json (la arma reportes/generar_avisos.js). Cada aviso nuevo se marca con el

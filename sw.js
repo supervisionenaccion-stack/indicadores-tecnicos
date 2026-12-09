@@ -21,7 +21,7 @@ self.addEventListener("activate", (event) => {
 self.addEventListener("fetch", (event) => {
   const req = event.request;
   // avisos.json (campanita) siempre va directo a la red: no pasa por el cache del service worker.
-  if (req.url.includes("avisos.json")) return;
+  if (req.url.includes("avisos.json") || req.url.includes("comunicados.json")) return;
   const isNavigacion = req.mode === "navigate" || req.url.endsWith("index.html") || req.url.endsWith("/");
 
   if (isNavigacion) {
