@@ -1,6 +1,13 @@
 {
  "avisos": [
   {
+   "id": "comunicado-validacion-iptv-2026-12-09",
+   "fecha": "2026-12-09",
+   "tipo": "comunicado",
+   "titulo": "Nuevo comunicado: Validación de equipos IPTV en TOA (desde el 10 de diciembre)",
+   "enlace": "https://drive.google.com/file/d/12YtTYvLGWlCZGr0ZUvZSjKG590zqwqpI/view?usp=drivesdk"
+  },
+  {
    "id": "video-1247610409",
    "fecha": "2026-11-17",
    "tipo": "video",
